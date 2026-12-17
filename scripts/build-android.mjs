@@ -11,7 +11,7 @@
  * Needs a JDK (17 or newer) and the Android SDK with one platform and one
  * build-tools version installed — no Gradle, no Android Studio:
  *
- *   sdkmanager "platforms;android-36" "build-tools;36.0.0"
+ *   sdkmanager "platforms;android-36" "build-tools;37.0.0"
  *
  * The SDK is found from ANDROID_HOME (or ANDROID_SDK_ROOT, or the usual
  * install places); the newest platform and build-tools in it are used.
@@ -68,7 +68,7 @@ function findSdk() {
   const sdk = candidates.find((dir) => existsSync(path.join(dir, 'build-tools')));
   if (!sdk) {
     throw new Error('No Android SDK found. Set ANDROID_HOME to it '
-      + '(it needs a platform and build-tools: sdkmanager "platforms;android-36" "build-tools;36.0.0").');
+      + '(it needs a platform and build-tools: sdkmanager "platforms;android-36" "build-tools;37.0.0").');
   }
   return sdk;
 }
@@ -202,7 +202,8 @@ async function main() {
   const schemes = verified.split('\n').filter((l) => /using v\d.* scheme.*: true/.test(l))
     .map((l) => l.match(/v[\d.]+/)[0]);
   const badging = run(aapt2, ['dump', 'badging', FINAL]);
-  const label = badging.match(/application-label:'([^']*)'/)?.[1];
+  // The label can have an apostrophe in it ("Sofia's Village"): read to the line's end.
+  const label = badging.match(/^application-label:'(.*)'$/m)?.[1];
   const id = badging.match(/package: name='([^']*)'/)?.[1];
 
   await copyFile(FINAL, PUBLISHED);
