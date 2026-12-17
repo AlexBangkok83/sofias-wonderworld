@@ -9,8 +9,12 @@
  * `public/vo/manifest.json` lists which lines have a recording. If it isn't
  * there — which is the case until Alex runs the generator with his ElevenLabs
  * key — every line falls back to the browser's own SpeechSynthesis, tuned per
- * villager so they still sound like different people.
+ * villager so they still sound like different people. Inside the Android app,
+ * where there is no SpeechSynthesis, the phone's own text-to-speech stands in
+ * for it (./native-speech.js).
  */
+
+import { NativeSpeech } from './native-speech.js';
 
 const VO_BASE = `${import.meta.env?.BASE_URL || '/'}vo/`;
 
@@ -22,7 +26,8 @@ export class Voice {
     this.audioCache = new Map();
     this.current = null;
     this.currentUtterance = null;
-    this.synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    this.native = NativeSpeech.find();
+    this.synth = (this.native || typeof window === 'undefined') ? null : window.speechSynthesis;
     this.voices = [];
     this._loadVoices();
   }
@@ -76,6 +81,7 @@ export class Voice {
       this.current = null;
     }
     if (this.synth?.speaking) this.synth.cancel();
+    this.native?.stop();
     this.currentUtterance = null;
   }
 
@@ -108,11 +114,18 @@ export class Voice {
       }
     }
 
+    const tuning = villager.voice || {};
+    const pitch = Math.max(0.1, Math.min(2, tuning.pitch ?? 1));
+    const rate = Math.max(0.5, Math.min(2, tuning.rate ?? 1));
+    if (this.native) {
+      await this.native.say(text, { pitch, rate });
+      return;
+    }
+
     if (!this.synth) return;
     const utterance = new SpeechSynthesisUtterance(text);
-    const tuning = villager.voice || {};
-    utterance.pitch = Math.max(0.1, Math.min(2, tuning.pitch ?? 1));
-    utterance.rate = Math.max(0.5, Math.min(2, tuning.rate ?? 1));
+    utterance.pitch = pitch;
+    utterance.rate = rate;
     utterance.volume = 1;
     // Prefer a local English voice; the exact one varies by device.
     const preferred = this.voices.find((v) => v.localService && /^en/i.test(v.lang))

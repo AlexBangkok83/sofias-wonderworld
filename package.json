@@ -11,7 +11,12 @@
     "voices": "node scripts/generate-voices.mjs",
     "check": "node scripts/check-world.mjs && node scripts/check-shop.mjs",
     "test": "npm run check && npm run build && node scripts/smoke-test.mjs",
-    "standalone": "node scripts/build-standalone.mjs"
+    "standalone": "node scripts/build-standalone.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "pages": "npm run build && node scripts/build-pages.mjs",
+    "check:pwa": "node scripts/check-pwa.mjs",
+    "android": "npm run build && node scripts/build-android.mjs",
+    "check:android": "node scripts/check-android-web.mjs"
   },
   "devDependencies": {
     "playwright": "^1.62.1",

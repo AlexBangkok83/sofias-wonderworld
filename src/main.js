@@ -19,6 +19,7 @@ import {
 } from './shop/piggybank.js';
 import { PACKS } from './shop/packs.js';
 import { isOwnerPassword } from './core/owner.js';
+import { setUpInstalledApp } from './core/install.js';
 
 const root = document.getElementById('app');
 const ui = new UI(root);
@@ -451,8 +452,16 @@ ui.on('play', () => resume())
     autosave();
   });
 
-window.addEventListener('keydown', (e) => {
-  if (e.code !== 'Escape') return;
+/**
+ * One step back out of whatever is open: what Esc does, and what the phone's
+ * back button does in the Android app. Returns false when there was nothing
+ * to step back out of.
+ *
+ * The phone's back button differs in one place: from the pause menu it leaves
+ * the app (`fromPhone`), the way back leaves any app, rather than going back
+ * into the game. The game is still there, as she left it, when she comes back.
+ */
+function stepBack({ fromPhone = false } = {}) {
   if (ui.lock.isOpen) {
     ui.lock.close();
   } else if (ui.owner.isOpen) {
@@ -465,13 +474,25 @@ window.addEventListener('keydown', (e) => {
     ui.helpMenu.hidden = true;
     ui.openPause();
   } else if (!ui.pauseMenu.hidden) {
+    if (fromPhone) return false;
     resume();
   } else if (!ui.drawer.hidden) {
     ui.toggleDrawer(false);
   } else if (ui.titleScreen.hidden) {
     pause();
+  } else {
+    return false;
   }
+  return true;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') stepBack();
 });
+
+// The Android app (android/) calls this for the back button, and leaves the
+// app when it returns false.
+window.__sofiaBack = () => stepBack({ fromPhone: true });
 
 document.addEventListener('visibilitychange', () => {
   if (!state.save) return;
@@ -605,6 +626,7 @@ async function boot() {
   ui.hideLoading();
   ui.showTitle(!!state.save.playedBefore);
   installTestHooks();
+  setUpInstalledApp();
 
   if (!state.save.playedBefore) {
     ui.toast('Drag anyone and anything! Tap things to see what they do.', 6000);

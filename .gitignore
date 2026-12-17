@@ -4,3 +4,9 @@ dist/
 *.local
 .vite/
 shots/
+
+# Android app: build output, and the signing key (keep it safe, outside git;
+# see scripts/build-android.mjs).
+android/build/
+android/*.keystore
+*.jks

@@ -52,6 +52,8 @@ ${css}
 // viewport ourselves so a phone lays the game out at device width rather than
 // at a desktop width scaled down to illegibility.
 (() => {
+  // There's no sw.js or manifest beside this file: don't try to install it.
+  window.__SOFIA_SINGLE_FILE = true;
   const existing = document.querySelector('meta[name="viewport"]');
   const content = 'width=device-width, initial-scale=1, maximum-scale=1,'
     + ' user-scalable=no, viewport-fit=cover';

@@ -27,9 +27,70 @@ npm run preview    # serve the production build locally
 **Deploying:** point Vercel at this repo. `vercel.json` is already set up
 (`vite` preset, `npm run build`, `dist/`). It's a fully static site — nothing
 runs on a server, so there's nothing to configure and no bill beyond hosting.
-Or use GitHub Pages: `docs/index.html` is a single-file build of the game
-(`npm run build && npm run standalone`, then copy `dist/standalone.html` over
-it).
+Or use GitHub Pages, which serves `docs/` (see below).
+
+`npm run standalone` still makes a single-file copy, `dist/standalone.html`,
+for places that only take one HTML file.
+
+---
+
+## Putting it on a phone
+
+There are two ways, and both give an app icon on the home screen, full screen,
+no browser bars, and play with no connection. Her save stays on the phone.
+The two keep separate saves, so pick one for her.
+
+### The Android app
+
+`docs/sofias-village.apk` is the whole game as an Android app (about 300 KB).
+Open it on GitHub on the phone and tap Download, then open the downloaded
+file. Android asks once to let the browser install apps.
+
+**Unverified developer.** Since 30 September 2026, Android phones in
+Thailand, Brazil, Indonesia and Singapore only install apps from developers
+verified with Google, unless the phone has gone through Google's one-time
+"advanced flow": turn on Developer options in Settings, then confirm you
+understand the risk. After that the install shows a warning, with **Install
+anyway**. See Google's
+[Android developer verification](https://developer.android.com/developer-verification)
+pages. The web app below avoids this entirely.
+
+**Building it** (`npm run android`) needs a JDK and the Android SDK with one
+platform and one build-tools version; no Android Studio or Gradle. It writes
+`android/build/sofias-village.apk` and copies it to `docs/`. See the top of
+`scripts/build-android.mjs`.
+
+**The signing key matters.** Android only installs an update over the app if
+it's signed with the same key. The key is `android/release.keystore`, which
+is deliberately not in this repo. Keep a copy somewhere safe, and put it back
+before building an update. With a different key, the update won't install
+until the old app is uninstalled, and uninstalling deletes her save.
+
+**Updating:** build again (with the same key) and install the new file over
+the old one. The save stays.
+
+The app is one small Java file (`android/java/…/MainActivity.java`): a WebView
+showing the game from the app's own files, full screen, kept clear of the
+camera notch. The back button steps back out of whatever is open in the game,
+and leaves the app from the pause menu. Villagers talk with the phone's own
+text-to-speech, because Android's WebView has none of its own. The app never
+goes online: anything the page asks for that isn't one of its own files is
+refused.
+
+### The web app, from Chrome
+
+1. Turn on GitHub Pages once: repo **Settings → Pages → Deploy from a branch
+   → the branch → `/docs`**. The game is then at
+   `https://alexbangkok83.github.io/sofias-wonderworld/`.
+2. On the phone, open that address in Chrome, then **⋮ → Install app** (or
+   **Add to home screen**). On an iPhone it's Safari → Share → **Add to Home
+   Screen**.
+
+Chrome on Android makes a real app of it, signed by Google, so there's no
+"unknown app" warning. The whole game is stored on the phone the first time
+(`src/pwa/sw.js`), so it opens offline. **Updates arrive by themselves:** run
+`npm run pages`, commit `docs/`, and the phone picks up the new version the
+next time she opens the game with a connection. She sees it the time after.
 
 ---
 
@@ -253,11 +314,24 @@ src/
   npc/               villager lines and voices
   ui/                menus, toy box, character creator, shop screen, sounds
   core/save.js       IndexedDB / localStorage
+  core/install.js    offline copy for the installed web app
+  pwa/sw.js          the offline service worker (template; see vite-offline)
+public/
+  manifest.webmanifest, icons/   what makes it installable
+android/             the Android app: manifest, one Java file, icons
+docs/                what GitHub Pages serves, plus the .apk
 scripts/
   generate-voices.mjs  ElevenLabs pre-render
+  icon-art.mjs         the app icon, drawn with the game's own kit
+  build-icons.mjs      renders it to every PNG size (npm run icons)
+  vite-offline.mjs     writes dist/sw.js with every file in the build
+  build-pages.mjs      copies the build into docs/ (npm run pages)
+  build-android.mjs    builds and signs the .apk (npm run android)
   check-world.mjs      places, doors, furniture and landing checks (no browser)
   check-shop.mjs       piggy bank and pack checks (no browser)
   smoke-test.mjs       headless playthrough with real drags + screenshots
+  check-pwa.mjs        docs/ installs, and plays offline
+  check-android-web.mjs  the game as the Android app runs it
 ```
 
 ### Testing
@@ -296,8 +370,25 @@ with a finger, swipes the street, moves two things with two fingers at once,
 and buys from the 🛍 button (checking the Buy button fits on a phone held
 sideways, and that "Play with them!" goes to the new things). It fails on any console error. Screenshots land in `shots/`.
 
+Two more, for the phone versions:
+
+```bash
+npm run pages && npm run check:pwa         # docs/ is installable, and plays offline
+npm run android && npm run check:android   # the game as the Android app runs it
+```
+
+`check:pwa` serves `docs/` from a subfolder the way GitHub Pages does, asks
+Chrome itself whether it's installable, then goes offline and checks the
+game opens and a save made offline survives reopening. `check:android`
+serves the files inside the .apk from the app's own address, takes away the
+browser's speech the way Android's WebView does, and stands in for the app:
+it checks villagers talk through the phone's text-to-speech, the back button
+steps out and then leaves, and nothing asks for an address outside the app.
+The Java side itself can only be checked on a phone.
+
 On a machine where Playwright's own browser isn't installed, pass one:
-`CHROMIUM_PATH=/path/to/chrome node scripts/smoke-test.mjs`.
+`CHROMIUM_PATH=/path/to/chrome node scripts/smoke-test.mjs` (the same for the
+other checks and `npm run icons`).
 
 ---
 

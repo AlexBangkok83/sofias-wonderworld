@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the adaptive icon's picture (it covers it edge to edge). -->
+    <color name="ic_launcher_background">#D7B4DD</color>
+    <!-- The game's own background, so opening it never flashes white. -->
+    <color name="game_background">#1B1622</color>
+</resources>
